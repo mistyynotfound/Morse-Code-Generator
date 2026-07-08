@@ -1,0 +1,133 @@
+module mc2(
+    input clk,
+    input rst,
+    input [4:0] letter_sel,
+    output reg led
+);
+
+
+// clock divider
+reg [25:0] div;
+reg tick;
+
+always @(posedge clk)
+begin
+    if(div == 25_000_000)
+    begin
+        div <= 0;
+        tick <= 1;
+    end
+    else
+    begin
+        div <= div + 1;
+        tick <= 0;
+    end
+end
+
+
+
+// ROM STORAGE
+reg [7:0] morse_rom [25:0];
+reg [3:0] length_rom [25:0];
+
+initial begin
+
+morse_rom[0]=8'b01;    length_rom[0]=2; //A
+morse_rom[1]=8'b1000;  length_rom[1]=4; //B
+morse_rom[2]=8'b1010;  length_rom[2]=4; //C
+morse_rom[3]=8'b100;   length_rom[3]=3; //D
+morse_rom[4]=8'b0;     length_rom[4]=1; //E
+morse_rom[5]=8'b0010;  length_rom[5]=4; //F
+morse_rom[6]=8'b110;   length_rom[6]=3; //G
+morse_rom[7]=8'b0000;  length_rom[7]=4; //H
+morse_rom[8]=8'b00;    length_rom[8]=2; //I
+morse_rom[9]=8'b0111;  length_rom[9]=4; //J
+morse_rom[10]=8'b101;  length_rom[10]=3; //K
+morse_rom[11]=8'b0100; length_rom[11]=4; //L
+morse_rom[12]=8'b11;   length_rom[12]=2; //M
+morse_rom[13]=8'b10;   length_rom[13]=2; //N
+morse_rom[14]=8'b111;  length_rom[14]=3; //O
+morse_rom[15]=8'b0110; length_rom[15]=4; //P
+morse_rom[16]=8'b1101; length_rom[16]=4; //Q
+morse_rom[17]=8'b010;  length_rom[17]=3; //R
+morse_rom[18]=8'b000;  length_rom[18]=3; //S
+morse_rom[19]=8'b1;    length_rom[19]=1; //T
+morse_rom[20]=8'b001;  length_rom[20]=3; //U
+morse_rom[21]=8'b0001; length_rom[21]=4; //V
+morse_rom[22]=8'b011;  length_rom[22]=3; //W
+morse_rom[23]=8'b1001; length_rom[23]=4; //X
+morse_rom[24]=8'b1011; length_rom[24]=4; //Y
+morse_rom[25]=8'b1100; length_rom[25]=4; //Z
+
+end
+
+
+
+// CONTROL
+reg [7:0] pattern;
+reg [3:0] length;
+
+always @(*)
+begin
+pattern = morse_rom[letter_sel];
+length  = length_rom[letter_sel];
+end
+
+
+
+// MORSE OUTPUT
+reg [3:0] index;
+reg [2:0] timer;
+
+always @(posedge tick or posedge rst)
+begin
+
+if(rst)
+begin
+index <= 0;
+timer <= 0;
+led <= 0;
+end
+
+else
+begin
+
+if(timer > 0)
+timer <= timer - 1;
+
+else
+begin
+
+if(index < length)
+begin
+
+if(pattern[length-1-index] == 0)
+timer <= 1; // dot
+
+else
+timer <= 3; // dash
+
+led <= 1;
+index <= index + 1;
+
+end
+
+else
+begin
+
+led <= 0;
+timer <= 2;
+index <= 0;
+
+end
+
+end
+
+if(timer == 1)
+led <= 0;
+
+end
+
+end
+
+endmodule
